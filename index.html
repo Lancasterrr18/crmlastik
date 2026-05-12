@@ -1,0 +1,1446 @@
+<!DOCTYPE html>
+<html lang="tr" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>MYS Lastik - Yol Yardım & Servis Yönetim Sistemi</title>
+    
+    <!-- SEO & Meta -->
+    <meta name="description" content="Profesyonel oto lastik ve yol yardım işletme yönetim sistemi.">
+    <meta name="robots" content="index, follow">
+    
+    <!-- Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        brand: {
+                            50: '#fef2f2',
+                            100: '#fee2e2',
+                            500: '#ef4444', // Red primary
+                            600: '#dc2626',
+                            700: '#b91c1c',
+                            900: '#7f1d1d',
+                        },
+                        dark: {
+                            bg: '#0f172a',    // Very dark blue/gray
+                            card: '#1e293b',  // Card background
+                            border: '#334155'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <style>
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0f172a; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #475569; }
+
+        /* Glassmorphism & Utilities */
+        .glass {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+        
+        .glass-input {
+            background: rgba(15, 23, 42, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+        
+        .glass-input:focus {
+            border-color: #ef4444;
+            outline: none;
+            box-shadow: 0 0 0 2px rgba(239, 68, 68, 0.2);
+        }
+
+        /* Animations */
+        .fade-in { animation: fadeIn 0.3s ease-in-out; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        
+        .toast-enter { animation: toastSlideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1); }
+        @keyframes toastSlideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+        
+        /* Hide scrollbar for layout but allow scroll */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    </style>
+</head>
+<body class="bg-dark-bg text-gray-100 font-sans antialiased overflow-hidden selection:bg-brand-500 selection:text-white">
+
+    <div id="app-layout" class="hidden h-screen flex overflow-hidden">
+        
+        <!-- Sidebar (Desktop) -->
+        <aside id="sidebar" class="w-64 bg-dark-card border-r border-dark-border flex-shrink-0 flex flex-col transition-all duration-300 absolute md:relative z-40 h-full -translate-x-full md:translate-x-0">
+            <div class="p-6 flex items-center justify-between border-b border-dark-border">
+                <div class="flex items-center gap-3">
+                    <div class="w-8 h-8 rounded bg-brand-600 flex items-center justify-center text-white">
+                        <i class="ph ph-tire text-xl"></i>
+                    </div>
+                    <span class="font-bold text-lg text-white tracking-wide" id="sidebar-company-name">MYS Lastik</span>
+                </div>
+                <button id="close-sidebar" class="md:hidden text-gray-400 hover:text-white">
+                    <i class="ph ph-x text-2xl"></i>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto no-scrollbar py-6">
+                <nav class="px-4 space-y-1" id="nav-menu">
+                    <!-- Nav items injected via JS -->
+                </nav>
+            </div>
+        </aside>
+
+        <!-- Main Content Area -->
+        <main class="flex-1 flex flex-col min-w-0 bg-dark-bg overflow-hidden relative">
+            
+            <!-- Header -->
+            <header class="glass sticky top-0 z-30 flex items-center justify-between px-6 py-4 border-b border-dark-border">
+                <div class="flex items-center gap-4">
+                    <button id="open-sidebar" class="md:hidden text-gray-300 hover:text-white">
+                        <i class="ph ph-list text-2xl"></i>
+                    </button>
+                    <h2 id="page-title" class="text-xl font-bold text-white capitalize hidden sm:block">Dashboard</h2>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <div class="hidden sm:flex items-center gap-2 px-3 py-1.5 rounded-full bg-dark-bg border border-dark-border text-sm">
+                        <span class="w-2 h-2 rounded-full bg-green-500 animate-pulse"></span>
+                        <span class="text-gray-300">Sistem Aktif</span>
+                    </div>
+                    
+                    <div class="flex items-center gap-3 pl-4 border-l border-dark-border">
+                        <div class="w-10 h-10 rounded-full bg-gradient-to-br from-gray-700 to-gray-900 border border-gray-600 flex items-center justify-center text-white font-bold shadow-lg">
+                            AD
+                        </div>
+                        <div class="hidden md:block text-sm">
+                            <p class="text-white font-medium">Yönetici</p>
+                            <p class="text-gray-400 text-xs">Aktif Oturum</p>
+                        </div>
+                    </div>
+                </div>
+            </header>
+
+            <!-- Page Content Container -->
+            <div id="content-area" class="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 scroll-smooth">
+                
+                <div id="page-dashboard" class="page-section fade-in">
+                    <!-- Stats Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
+                        <!-- Stat Card 1 -->
+                        <div class="glass p-6 rounded-2xl relative overflow-hidden group">
+                            <div class="absolute -right-6 -top-6 w-24 h-24 bg-brand-500/10 rounded-full blur-2xl group-hover:bg-brand-500/20 transition-all"></div>
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-400 mb-1">Bugünkü Ciro</p>
+                                    <h3 class="text-3xl font-bold text-white" id="stat-daily-revenue">0 ₺</h3>
+                                </div>
+                                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-green-500/20 to-green-600/10 border border-green-500/20 flex items-center justify-center text-green-500">
+                                    <i class="ph ph-currency-try text-2xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <!-- Stat Card 2 -->
+                        <div class="glass p-6 rounded-2xl relative overflow-hidden group">
+                            <div class="absolute -right-6 -top-6 w-24 h-24 bg-blue-500/10 rounded-full blur-2xl group-hover:bg-blue-500/20 transition-all"></div>
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-400 mb-1">Patlak Tamiri (Bugün)</p>
+                                    <h3 class="text-3xl font-bold text-white" id="stat-daily-repairs">0</h3>
+                                </div>
+                                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500/20 to-blue-600/10 border border-blue-500/20 flex items-center justify-center text-blue-500">
+                                    <i class="ph ph-wrench text-2xl"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Stat Card 3 -->
+                        <div class="glass p-6 rounded-2xl relative overflow-hidden group">
+                            <div class="absolute -right-6 -top-6 w-24 h-24 bg-purple-500/10 rounded-full blur-2xl group-hover:bg-purple-500/20 transition-all"></div>
+                            <div class="flex items-start justify-between">
+                                <div>
+                                    <p class="text-sm font-medium text-gray-400 mb-1">Değişen Lastik (Bugün)</p>
+                                    <h3 class="text-3xl font-bold text-white" id="stat-daily-changes">0</h3>
+                                </div>
+                                <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-purple-500/20 to-purple-600/10 border border-purple-500/20 flex items-center justify-center text-purple-400">
+                                    <i class="ph ph-arrows-clockwise text-2xl"></i>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Charts & Recent Activity -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                        <!-- Chart Container -->
+                        <div class="glass p-6 rounded-2xl lg:col-span-2 flex flex-col">
+                            <div class="flex items-center justify-between mb-6">
+                                <h3 class="text-lg font-bold text-white">Haftalık Gelir Analizi</h3>
+                                <select class="glass-input text-sm rounded-lg py-1 px-2">
+                                    <option>Son 7 Gün</option>
+                                    <option>Bu Ay</option>
+                                </select>
+                            </div>
+                            <div class="flex-1 relative w-full" style="min-height: 300px;">
+                                <canvas id="revenueChart"></canvas>
+                            </div>
+                        </div>
+
+                        <!-- Recent Transactions -->
+                        <div class="glass p-6 rounded-2xl flex flex-col">
+                            <div class="flex items-center justify-between mb-6">
+                                <h3 class="text-lg font-bold text-white">Son İşlemler</h3>
+                                <button onclick="navigate('history')" class="text-sm text-brand-500 hover:text-brand-400 transition-colors">Tümü</button>
+                            </div>
+                            <div class="flex-1 overflow-y-auto no-scrollbar pr-2" id="dashboard-recent-list">
+                                <!-- Populated via JS -->
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="page-patlak" class="page-section hidden fade-in">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        
+                        <!-- Form -->
+                        <div class="lg:col-span-1">
+                            <div class="glass p-6 rounded-2xl sticky top-6">
+                                <h3 class="text-lg font-bold text-white mb-6 flex items-center gap-2">
+                                    <i class="ph ph-plus-circle text-brand-500"></i> Yeni Kayıt
+                                </h3>
+                                <form id="form-patlak" class="space-y-4">
+                                    <div>
+                                        <label class="block text-xs text-gray-400 mb-1">Müşteri Adı Soyadı</label>
+                                        <input type="text" id="pt-name" required class="glass-input w-full px-4 py-2.5 rounded-lg text-sm">
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="block text-xs text-gray-400 mb-1">Araç Plakası</label>
+                                            <input type="text" id="pt-plate" required class="glass-input w-full px-4 py-2.5 rounded-lg text-sm uppercase" placeholder="34 ABC 123">
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs text-gray-400 mb-1">Telefon</label>
+                                            <input type="tel" id="pt-phone" class="glass-input w-full px-4 py-2.5 rounded-lg text-sm" placeholder="05XX">
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs text-gray-400 mb-1">Yapılan İşlem Detayı</label>
+                                        <input type="text" id="pt-detail" required class="glass-input w-full px-4 py-2.5 rounded-lg text-sm" placeholder="Örn: Sol ön lastik fitil yama">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs text-gray-400 mb-1">Ücret (₺)</label>
+                                        <input type="number" id="pt-price" required min="0" class="glass-input w-full px-4 py-2.5 rounded-lg text-sm font-bold text-green-400">
+                                    </div>
+                                    <button type="submit" class="w-full bg-brand-600 hover:bg-brand-500 text-white font-medium py-3 rounded-lg transition-all shadow-lg flex items-center justify-center gap-2 mt-4">
+                                        <i class="ph ph-floppy-disk"></i> Kaydet ve Tahsil Et
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- List -->
+                        <div class="lg:col-span-2">
+                            <div class="glass rounded-2xl overflow-hidden flex flex-col h-full min-h-[500px]">
+                                <div class="p-6 border-b border-dark-border flex justify-between items-center bg-dark-card/50">
+                                    <h3 class="text-lg font-bold text-white">Bugünkü Tamirler</h3>
+                                    <span class="text-sm text-gray-400" id="pt-count">0 İşlem</span>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left text-sm whitespace-nowrap">
+                                        <thead class="bg-dark-bg/50 text-gray-400">
+                                            <tr>
+                                                <th class="px-6 py-4 font-medium">Saat</th>
+                                                <th class="px-6 py-4 font-medium">Plaka / Müşteri</th>
+                                                <th class="px-6 py-4 font-medium">İşlem</th>
+                                                <th class="px-6 py-4 font-medium text-right">Tutar</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="table-patlak" class="divide-y divide-dark-border/50 text-gray-300">
+                                            <!-- Data via JS -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="page-degisim" class="page-section hidden fade-in">
+                    <!-- Similar layout to Patlak Tamiri -->
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        <div class="lg:col-span-1">
+                            <div class="glass p-6 rounded-2xl sticky top-6">
+                                <h3 class="text-lg font-bold text-white mb-6 flex items-center gap-2">
+                                    <i class="ph ph-arrows-clockwise text-brand-500"></i> Yeni Değişim
+                                </h3>
+                                <form id="form-degisim" class="space-y-4">
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="block text-xs text-gray-400 mb-1">Araç Plakası</label>
+                                            <input type="text" id="ld-plate" required class="glass-input w-full px-4 py-2.5 rounded-lg text-sm uppercase">
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs text-gray-400 mb-1">Adet</label>
+                                            <select id="ld-count" class="glass-input w-full px-4 py-2.5 rounded-lg text-sm">
+                                                <option value="1">1 Adet</option>
+                                                <option value="2">2 Adet</option>
+                                                <option value="4" selected>4 Adet</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs text-gray-400 mb-1">Takılan Lastik Marka/Ebat</label>
+                                        <input type="text" id="ld-brand" required class="glass-input w-full px-4 py-2.5 rounded-lg text-sm" placeholder="Michelin 205/55 R16">
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="block text-xs text-gray-400 mb-1">Tip</label>
+                                            <select id="ld-type" class="glass-input w-full px-4 py-2.5 rounded-lg text-sm">
+                                                <option value="Sıfır">Sıfır</option>
+                                                <option value="Çıkma">Çıkma</option>
+                                                <option value="Kışlık Takma">Kışlık/Yazlık Değişim</option>
+                                            </select>
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs text-gray-400 mb-1">Toplam Ücret (₺)</label>
+                                            <input type="number" id="ld-price" required min="0" class="glass-input w-full px-4 py-2.5 rounded-lg text-sm font-bold text-green-400">
+                                        </div>
+                                    </div>
+                                    <button type="submit" class="w-full bg-brand-600 hover:bg-brand-500 text-white font-medium py-3 rounded-lg transition-all shadow-lg flex items-center justify-center gap-2 mt-4">
+                                        <i class="ph ph-check-circle"></i> İşlemi Tamamla
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-2">
+                            <div class="glass rounded-2xl overflow-hidden flex flex-col h-full min-h-[500px]">
+                                <div class="p-6 border-b border-dark-border bg-dark-card/50">
+                                    <h3 class="text-lg font-bold text-white">Son Lastik Değişimleri</h3>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left text-sm whitespace-nowrap">
+                                        <thead class="bg-dark-bg/50 text-gray-400">
+                                            <tr>
+                                                <th class="px-6 py-4 font-medium">Tarih</th>
+                                                <th class="px-6 py-4 font-medium">Plaka</th>
+                                                <th class="px-6 py-4 font-medium">Detay</th>
+                                                <th class="px-6 py-4 font-medium">Adet</th>
+                                                <th class="px-6 py-4 font-medium text-right">Tutar</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="table-degisim" class="divide-y divide-dark-border/50 text-gray-300">
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="page-ikinciel" class="page-section hidden fade-in">
+                    
+                    <div class="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 mb-6">
+                        <div class="relative w-full sm:w-96">
+                            <i class="ph ph-magnifying-glass absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                            <input type="text" id="search-inventory" placeholder="Ebat veya marka ara (Örn: 205/55)" class="glass-input w-full pl-10 pr-4 py-3 rounded-xl text-sm transition-all focus:bg-dark-card">
+                        </div>
+                        <button onclick="openModal('modal-add-tire')" class="w-full sm:w-auto bg-brand-600 hover:bg-brand-500 text-white px-6 py-3 rounded-xl font-medium transition-all flex items-center justify-center gap-2 shadow-lg shadow-brand-500/20">
+                            <i class="ph ph-plus"></i> Yeni Lastik Ekle
+                        </button>
+                    </div>
+
+                    <!-- Filter Chips -->
+                    <div class="flex flex-wrap gap-2 mb-6" id="inventory-filters">
+                        <button class="px-4 py-1.5 rounded-full text-sm font-medium bg-brand-500 text-white border border-brand-500">Tümü</button>
+                        <button class="px-4 py-1.5 rounded-full text-sm font-medium bg-dark-bg text-gray-400 border border-dark-border hover:text-white transition-colors">15 Jant</button>
+                        <button class="px-4 py-1.5 rounded-full text-sm font-medium bg-dark-bg text-gray-400 border border-dark-border hover:text-white transition-colors">16 Jant</button>
+                        <button class="px-4 py-1.5 rounded-full text-sm font-medium bg-dark-bg text-gray-400 border border-dark-border hover:text-white transition-colors">17 Jant</button>
+                    </div>
+
+                    <!-- Inventory Grid -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="inventory-grid">
+                        <!-- Cards injected via JS -->
+                    </div>
+                </div>
+
+                <!-- YENİ: Depo / Lastik Oteli Sayfası -->
+                <div id="page-depo" class="page-section hidden fade-in">
+                    <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                        
+                        <!-- Form -->
+                        <div class="lg:col-span-1">
+                            <div class="glass p-6 rounded-2xl sticky top-6">
+                                <h3 class="text-lg font-bold text-white mb-6 flex items-center gap-2">
+                                    <i class="ph ph-warehouse text-brand-500"></i> Depoya Lastik Ekle
+                                </h3>
+                                <form id="form-depo" class="space-y-4">
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="block text-xs text-gray-400 mb-1">Araç Plakası</label>
+                                            <input type="text" id="dp-plate" required class="glass-input w-full px-4 py-2.5 rounded-lg text-sm uppercase" placeholder="34 ABC 123">
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs text-gray-400 mb-1">Müşteri Adı</label>
+                                            <input type="text" id="dp-name" required class="glass-input w-full px-4 py-2.5 rounded-lg text-sm" placeholder="Ahmet Y.">
+                                        </div>
+                                    </div>
+                                    <div class="grid grid-cols-2 gap-4">
+                                        <div>
+                                            <label class="block text-xs text-gray-400 mb-1">Lastik Ebatı</label>
+                                            <input type="text" id="dp-size" required class="glass-input w-full px-4 py-2.5 rounded-lg text-sm" placeholder="205/55 R16">
+                                        </div>
+                                        <div>
+                                            <label class="block text-xs text-gray-400 mb-1">Tipi</label>
+                                            <select id="dp-type" class="glass-input w-full px-4 py-2.5 rounded-lg text-sm">
+                                                <option value="Yazlık">Yazlık</option>
+                                                <option value="Kışlık">Kışlık</option>
+                                            </select>
+                                        </div>
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs text-gray-400 mb-1">Depo Konumu (Raf / Bölüm)</label>
+                                        <input type="text" id="dp-location" required class="glass-input w-full px-4 py-2.5 rounded-lg text-sm" placeholder="Örn: A-Blok Raf 3">
+                                    </div>
+                                    <div>
+                                        <label class="block text-xs text-gray-400 mb-1">Saklama Ücreti (₺)</label>
+                                        <input type="number" id="dp-price" required min="0" class="glass-input w-full px-4 py-2.5 rounded-lg text-sm font-bold text-green-400">
+                                    </div>
+                                    <button type="submit" class="w-full bg-brand-600 hover:bg-brand-500 text-white font-medium py-3 rounded-lg transition-all shadow-lg flex items-center justify-center gap-2 mt-4">
+                                        <i class="ph ph-floppy-disk"></i> Depoya Kaydet
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- List -->
+                        <div class="lg:col-span-2">
+                            <div class="glass rounded-2xl overflow-hidden flex flex-col h-full min-h-[500px]">
+                                <div class="p-6 border-b border-dark-border flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4 bg-dark-card/50">
+                                    <div>
+                                        <h3 class="text-lg font-bold text-white">Emanet Lastikler (Lastik Oteli)</h3>
+                                        <span class="text-sm text-gray-400" id="dp-count">0 Kayıt</span>
+                                    </div>
+                                    <div class="relative w-full sm:w-64">
+                                        <i class="ph ph-magnifying-glass absolute left-3 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                                        <input type="text" id="search-depo" placeholder="Plaka veya Konum ara..." class="glass-input w-full pl-9 pr-3 py-2 rounded-lg text-sm">
+                                    </div>
+                                </div>
+                                <div class="overflow-x-auto">
+                                    <table class="w-full text-left text-sm whitespace-nowrap">
+                                        <thead class="bg-dark-bg/50 text-gray-400">
+                                            <tr>
+                                                <th class="px-6 py-4 font-medium">Plaka / Müşteri</th>
+                                                <th class="px-6 py-4 font-medium">Ebat / Tip</th>
+                                                <th class="px-6 py-4 font-medium">Konum</th>
+                                                <th class="px-6 py-4 font-medium">Kayıt Tarihi</th>
+                                                <th class="px-6 py-4 font-medium text-right">Ücret</th>
+                                                <th class="px-6 py-4 font-medium text-right">İşlem</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="table-depo" class="divide-y divide-dark-border/50 text-gray-300">
+                                            <!-- Data via JS -->
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="page-history" class="page-section hidden fade-in">
+                    <div class="glass p-6 rounded-2xl mb-8">
+                        <div class="max-w-2xl mx-auto text-center">
+                            <h2 class="text-2xl font-bold text-white mb-4">Sistem Kayıtları & Müşteri Arama</h2>
+                            <div class="relative">
+                                <i class="ph ph-magnifying-glass absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400 text-xl"></i>
+                                <input type="text" id="search-history" placeholder="Plaka, İsim veya Telefon ile ara..." class="glass-input w-full pl-12 pr-4 py-4 rounded-xl text-lg transition-all focus:bg-dark-card shadow-lg">
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="glass rounded-2xl overflow-hidden">
+                        <div class="overflow-x-auto">
+                            <table class="w-full text-left text-sm whitespace-nowrap">
+                                <thead class="bg-dark-bg/50 text-gray-400 border-b border-dark-border">
+                                    <tr>
+                                        <th class="px-6 py-4 font-medium">Tarih/Saat</th>
+                                        <th class="px-6 py-4 font-medium">Tip</th>
+                                        <th class="px-6 py-4 font-medium">Müşteri/Plaka</th>
+                                        <th class="px-6 py-4 font-medium">İşlem Detayı</th>
+                                        <th class="px-6 py-4 font-medium text-right">Tutar</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="table-history" class="divide-y divide-dark-border/50 text-gray-300">
+                                    <!-- Rendered via JS -->
+                                </tbody>
+                            </table>
+                        </div>
+                        <div id="history-empty" class="hidden p-8 text-center text-gray-500">
+                            <i class="ph ph-ghost text-4xl mb-2"></i>
+                            <p>Kayıt bulunamadı.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="page-reports" class="page-section hidden fade-in">
+                    <div class="glass p-8 rounded-2xl text-center">
+                        <div class="inline-flex items-center justify-center w-20 h-20 rounded-full bg-brand-500/10 text-brand-500 mb-6">
+                            <i class="ph ph-file-text text-4xl"></i>
+                        </div>
+                        <h2 class="text-3xl font-bold text-white mb-2">Gün Sonu Raporu</h2>
+                        <p class="text-gray-400 mb-8" id="report-date">Bugün: --</p>
+                        
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-2xl mx-auto mb-8">
+                            <div class="bg-dark-bg/50 p-6 rounded-xl border border-dark-border">
+                                <p class="text-gray-400 text-sm mb-1">Toplam İşlem</p>
+                                <h4 class="text-3xl font-bold text-white" id="report-total-tx">0</h4>
+                            </div>
+                            <div class="bg-dark-bg/50 p-6 rounded-xl border border-dark-border">
+                                <p class="text-gray-400 text-sm mb-1">Toplam Tahsilat</p>
+                                <h4 class="text-3xl font-bold text-green-400" id="report-total-rev">0 ₺</h4>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row justify-center gap-4">
+                            <button onclick="window.print()" class="bg-dark-card hover:bg-gray-700 text-white px-6 py-3 rounded-xl transition-all border border-dark-border flex items-center justify-center gap-2">
+                                <i class="ph ph-printer"></i> Yazdır / PDF Kaydet
+                            </button>
+                            <button onclick="closeDay()" class="bg-brand-600 hover:bg-brand-500 text-white px-6 py-3 rounded-xl transition-all shadow-lg shadow-brand-500/20 flex items-center justify-center gap-2 font-medium">
+                                <i class="ph ph-moon-stars"></i> Gün Sonunu Kapat (Z Raporu)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="page-settings" class="page-section hidden fade-in">
+                    <div class="max-w-2xl mx-auto">
+                        <div class="glass p-8 rounded-2xl">
+                            <h2 class="text-xl font-bold text-white mb-6 border-b border-dark-border pb-4">Firma Ayarları</h2>
+                            <form id="form-settings" class="space-y-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-300 mb-2">Firma Adı</label>
+                                    <input type="text" id="set-name" class="glass-input w-full px-4 py-3 rounded-xl">
+                                </div>
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-300 mb-2">Telefon</label>
+                                        <input type="text" id="set-phone" class="glass-input w-full px-4 py-3 rounded-xl">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm font-medium text-gray-300 mb-2">Vergi No</label>
+                                        <input type="text" id="set-tax" class="glass-input w-full px-4 py-3 rounded-xl">
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-300 mb-2">Adres</label>
+                                    <textarea id="set-address" rows="3" class="glass-input w-full px-4 py-3 rounded-xl resize-none"></textarea>
+                                </div>
+                                <div class="pt-4 border-t border-dark-border">
+                                    <button type="submit" class="bg-white text-black hover:bg-gray-200 font-bold px-8 py-3 rounded-xl transition-all shadow-lg">
+                                        Ayarları Kaydet
+                                    </button>
+                                </div>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </main>
+    </div>
+
+    <!-- Add Tire Modal -->
+    <div id="modal-add-tire" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeModal('modal-add-tire')"></div>
+        <div class="glass w-full max-w-md rounded-2xl z-10 p-6 transform scale-95 opacity-0 transition-all duration-300" id="modal-add-tire-content">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold text-white">Yeni Çıkma Lastik</h3>
+                <button onclick="closeModal('modal-add-tire')" class="text-gray-400 hover:text-white"><i class="ph ph-x text-xl"></i></button>
+            </div>
+            <form id="form-add-tire" class="space-y-4">
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Marka</label>
+                    <input type="text" id="inv-brand" required class="glass-input w-full px-4 py-2.5 rounded-lg" placeholder="Lassa, Petlas...">
+                </div>
+                <div>
+                    <label class="block text-xs text-gray-400 mb-1">Ebat</label>
+                    <input type="text" id="inv-size" required class="glass-input w-full px-4 py-2.5 rounded-lg" placeholder="205/55 R16">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">Durum (%)</label>
+                        <input type="number" id="inv-condition" required min="10" max="100" class="glass-input w-full px-4 py-2.5 rounded-lg" placeholder="80">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">Fiyat (Adet)</label>
+                        <input type="number" id="inv-price" required min="0" class="glass-input w-full px-4 py-2.5 rounded-lg text-green-400 font-bold">
+                    </div>
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">Stok Adedi</label>
+                        <input type="number" id="inv-stock" required min="1" value="4" class="glass-input w-full px-4 py-2.5 rounded-lg">
+                    </div>
+                    <div>
+                        <label class="block text-xs text-gray-400 mb-1">Depo/Konum</label>
+                        <input type="text" id="inv-depo" required class="glass-input w-full px-4 py-2.5 rounded-lg" placeholder="Örn: Raf 3, Dükkan...">
+                    </div>
+                </div>
+                <button type="submit" class="w-full bg-brand-600 hover:bg-brand-500 text-white font-medium py-3 rounded-lg mt-2">Stoğa Ekle</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Confirm Modal -->
+    <div id="modal-confirm" class="fixed inset-0 z-[60] hidden flex items-center justify-center p-4">
+        <div class="absolute inset-0 bg-black/60 backdrop-blur-sm" onclick="closeConfirmModal()"></div>
+        <div class="glass w-full max-w-sm rounded-2xl z-10 p-6 transform scale-95 opacity-0 transition-all duration-300" id="modal-confirm-content">
+            <div class="text-center">
+                <div class="w-16 h-16 rounded-full bg-brand-500/20 text-brand-500 flex items-center justify-center mx-auto mb-4">
+                    <i class="ph ph-warning-circle text-3xl"></i>
+                </div>
+                <h3 id="confirm-title" class="text-xl font-bold text-white mb-2">Emin misiniz?</h3>
+                <p id="confirm-message" class="text-gray-400 text-sm mb-6">Bu işlemi geri alamazsınız.</p>
+                <div class="flex gap-3">
+                    <button onclick="closeConfirmModal()" class="flex-1 bg-dark-card hover:bg-gray-700 text-white py-2.5 rounded-lg transition-colors border border-dark-border">İptal</button>
+                    <button id="confirm-btn-yes" class="flex-1 bg-brand-600 hover:bg-brand-500 text-white py-2.5 rounded-lg transition-colors shadow-lg">Onayla</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Container -->
+    <div id="toast-container" class="fixed bottom-6 right-6 z-50 flex flex-col gap-3 pointer-events-none"></div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 z-[100] bg-dark-bg/80 backdrop-blur-sm flex flex-col items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300">
+        <div class="w-16 h-16 border-4 border-brand-500 border-t-transparent rounded-full animate-spin mb-4 shadow-lg shadow-brand-500/20"></div>
+        <p class="text-white font-medium animate-pulse">Google Sheets ile Senkronize Ediliyor...</p>
+    </div>
+
+    <!-- WhatsApp FAB (Floating Action Button) -->
+    <a href="#" class="fixed bottom-6 left-6 z-40 w-14 h-14 bg-green-500 rounded-full flex items-center justify-center text-white shadow-lg shadow-green-500/30 hover:scale-110 transition-transform hidden sm:flex">
+        <i class="ph ph-whatsapp-logo text-3xl"></i>
+    </a>
+
+    <script>
+        /*
+        ================================================================================
+        YENİ GOOGLE APPS SCRIPT KODU (V6 - Depo ve Gün Sonu Modülü Eklendi)
+        
+        function doGet(e) {
+          try {
+            var ss = SpreadsheetApp.getActiveSpreadsheet();
+            var data = {
+              patlak: getSheetData(ss, 'PatlakTamiri', ['id', 'tarih', 'musteri', 'plaka', 'telefon', 'islem', 'ucret']),
+              degisim: getSheetData(ss, 'LastikDegisim', ['id', 'tarih', 'plaka', 'adet', 'marka', 'tip', 'ucret']),
+              ikinciel: getSheetData(ss, 'IkinciElLastik', ['id', 'tarih', 'marka', 'ebat', 'durum', 'fiyat', 'stok', 'depo']),
+              satislar: getSheetData(ss, 'Satislar', ['id', 'tarih', 'lastikId', 'detay', 'ucret']),
+              depo: getSheetData(ss, 'LastikOteli', ['id', 'tarih', 'plaka', 'musteri', 'ebat', 'tip', 'konum', 'ucret']),
+              gunsonu: getSheetData(ss, 'GunSonu', ['id', 'tarih', 'toplamIslem', 'ciro'])
+            };
+            return ContentService.createTextOutput(JSON.stringify({success: true, data: data})).setMimeType(ContentService.MimeType.JSON);
+          } catch (err) {
+            return ContentService.createTextOutput(JSON.stringify({success: false, error: err.message})).setMimeType(ContentService.MimeType.JSON);
+          }
+        }
+        // ... (Diğer Apps Script Fonksiyonları aynı kalacak, doPost içine eklenecekler:)
+        // else if (action === 'addDepo') { ss.getSheetByName('LastikOteli').appendRow([data.id, data.tarih, data.plaka, data.musteri, data.ebat, data.tip, data.konum, data.ucret]); }
+        // else if (action === 'addGunSonu') { ss.getSheetByName('GunSonu').appendRow([data.id, data.tarih, data.toplamIslem, data.ciro]); }
+        ================================================================================
+        */
+
+        // BURAYA YENİ ALDIĞINIZ APPS SCRIPT WEB APP URL'SİNİ YAPIŞTIRIN:
+        const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwFtdPDUMjnIGcQvpybyFziNmYQxch1EUDRixmHj7kpaoCryLx9FAgtnkdFBsV5rvDsfA/exec'; 
+
+        let activePage = 'dashboard';
+        let revenueChartInstance = null;
+
+        // In-memory state
+        const appState = {
+            patlak: [],
+            degisim: [],
+            ikinciel: [],
+            satislar: [],
+            depo: [], // YENİ: Lastik Oteli/Depo Dizisi
+            settings: { name: 'MYS Lastik', phone: '0532 000 0000', tax: '', address: 'Oto Sanayi Sitesi, İstanbul' }
+        };
+
+        function generateId() {
+            return Date.now().toString() + Math.random().toString(36).substring(2, 5);
+        }
+
+        function showLoading() {
+            const loader = document.getElementById('loading-overlay');
+            loader.classList.remove('opacity-0', 'pointer-events-none');
+        }
+
+        function hideLoading() {
+            const loader = document.getElementById('loading-overlay');
+            loader.classList.add('opacity-0', 'pointer-events-none');
+        }
+
+        async function apiRequest(action, payload) {
+            // Eğer URL girilmemişse UI bozulmasın diye mock (taklit) dönüş yapıyoruz. 
+            if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL === '') {
+                console.warn("GOOGLE_SCRIPT_URL tanımlı değil. Geçici olarak tarayıcı hafızası kullanılıyor.");
+                return new Promise(resolve => setTimeout(() => resolve({success: true}), 400));
+            }
+            
+            try {
+                const url = `${GOOGLE_SCRIPT_URL}?action=${action}`;
+                const options = {
+                    method: 'POST',
+                    redirect: 'follow',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify(payload || {})
+                };
+                const res = await fetch(url, options);
+                const text = await res.text(); // Önce metin olarak al (HTML mi diye kontrol etmek için)
+                
+                // Eğer Google bize bir HTML sayfası (Giriş yapma ekranı vb) döndürdüyse
+                if (text.includes('<!DOCTYPE html>') || text.trim().startsWith('<')) {
+                    console.error("HTML Yanıtı Geldi:", text.substring(0, 150));
+                    return { success: false, error: 'Erişim Hatası: Lütfen Apps Script dağıtımını "Erişim: Herkes" olarak ayarlayın.' };
+                }
+
+                const result = JSON.parse(text);
+                if(!result.success) console.error("Google Sheets Hatası:", result.error);
+                return result;
+            } catch(e) {
+                console.error('API Error:', e);
+                if (e.message.includes('Failed to fetch') || e.name === 'TypeError') {
+                    return { success: false, error: 'Erişim Hatası: Google Apps Script dağıtımında "Erişimi olanlar" ayarını "Herkes" yapmanız zorunludur.' };
+                }
+                return { success: false, error: 'Bağlantı hatası: ' + e.message };
+            }
+        }
+
+        // Sayfa yüklendiğinde Google Sheets'ten tüm verileri çeken fonksiyon
+        async function fetchAllData() {
+            showLoading();
+            try {
+                // Tarayıcı önbelleğini (cache) atlamak için URL'ye zaman damgası ekliyoruz
+                const fetchUrl = `${GOOGLE_SCRIPT_URL}?t=${new Date().getTime()}`;
+                const res = await fetch(fetchUrl, {
+                    method: 'GET',
+                    redirect: 'follow'
+                });
+                const text = await res.text(); // Raw yanıtı oku
+                
+                // Eğer dönen veri bir HTML ise (Gizlilik hatası veya Giriş ekranı)
+                if (text.includes('<!DOCTYPE html>') || text.trim().startsWith('<')) {
+                    console.error("Google'dan JSON yerine HTML döndü. Yanıt:", text.substring(0, 200));
+                    showToast('HATA: Google erişimi reddetti! Dağıtım iznini "Herkes" (Anyone) yapın.', 'error');
+                    hideLoading();
+                    return;
+                }
+
+                const result = JSON.parse(text);
+                
+                if (result.success && result.data) {
+                    appState.patlak = result.data.patlak || [];
+                    appState.degisim = result.data.degisim || [];
+                    appState.ikinciel = result.data.ikinciel || [];
+                    appState.satislar = result.data.satislar || [];
+                    appState.depo = result.data.depo || []; // YENİ: Depo verilerini al
+                    
+                    updateCurrentView(); // Veriler gelince arayüzü güncelle
+                    showToast('Veriler başarıyla Google Sheets\'ten çekildi.', 'success');
+                } else {
+                    showToast('Google Tablo Hatası: ' + (result.error || 'Bilinmeyen hata'), 'error');
+                }
+            } catch (e) {
+                console.error('Fetch JSON Parse Error:', e);
+                if (e.message.includes('Failed to fetch') || e.name === 'TypeError') {
+                    showToast('HATA (Erişim Engellendi): Lütfen Google Apps Script dağıtım ayarlarında "Erişimi Olanlar: Herkes" seçtiğinizden emin olun!', 'error');
+                } else {
+                    showToast('HATA: Veriler okunamadı. Bağlantınızı kontrol edin.', 'error');
+                }
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Initialize the app immediately (No authentication needed)
+        window.addEventListener('DOMContentLoaded', () => {
+            showApp();
+            if (!GOOGLE_SCRIPT_URL || GOOGLE_SCRIPT_URL === '') {
+                setTimeout(() => showToast('Demo Modu: Veriler şu an geçici hafızada.', 'info'), 1000);
+            } else {
+                fetchAllData(); // Uygulama açılır açılmaz verileri tablodan çek
+            }
+        });
+
+        // Google Sheets verilerini tek bir transaction (işlem geçmişi) havuzunda topluyoruz
+        function getTransactions() {
+            let txs = [];
+            appState.patlak.forEach(p => txs.push({ type: 'patlak', date: p.tarih, plate: p.plaka, customerName: p.musteri, details: p.islem, amount: p.ucret }));
+            appState.degisim.forEach(d => txs.push({ type: 'degisim', date: d.tarih, plate: d.plaka, customerName: '-', details: `${d.adet} Adet - ${d.tip} (${d.marka})`, amount: d.ucret }));
+            appState.satislar.forEach(s => txs.push({ type: 'satis', date: s.tarih, plate: '-', customerName: '-', details: s.detay, amount: s.ucret }));
+            appState.depo.forEach(dp => txs.push({ type: 'depo', date: dp.tarih, plate: dp.plaka, customerName: dp.musteri, details: `Emanet Depo: ${dp.ebat} (${dp.konum})`, amount: dp.ucret })); // YENİ: Depo geliri
+            
+            return txs.sort((a, b) => new Date(b.date) - new Date(a.date));
+        }
+
+        function updateCurrentView() {
+            if (activePage === 'dashboard') renderDashboard();
+            if (activePage === 'patlak') renderPatlakList();
+            if (activePage === 'degisim') renderDegisimList();
+            if (activePage === 'ikinciel') renderInventory(document.getElementById('search-inventory')?.value || '');
+            if (activePage === 'depo') renderDepoList(document.getElementById('search-depo')?.value || ''); // YENİ
+            if (activePage === 'history') renderHistory(document.getElementById('search-history')?.value || '');
+            if (activePage === 'reports') renderReports();
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const colors = {
+                success: 'bg-green-500/20 border-green-500 text-green-400',
+                error: 'bg-brand-500/20 border-brand-500 text-brand-400',
+                info: 'bg-blue-500/20 border-blue-500 text-blue-400'
+            };
+            const icons = { success: 'check-circle', error: 'warning-circle', info: 'info' };
+
+            toast.className = `glass px-4 py-3 rounded-xl border flex items-center gap-3 shadow-lg toast-enter ${colors[type]}`;
+            toast.innerHTML = `<i class="ph ph-${icons[type]} text-xl"></i><span class="font-medium text-sm text-white">${message}</span>`;
+            
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(10px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function formatMoney(amount) {
+            return new Intl.NumberFormat('tr-TR', { style: 'currency', currency: 'TRY', minimumFractionDigits: 0 }).format(amount || 0);
+        }
+
+        function formatDate(isoString) {
+            if (!isoString) return '';
+            const date = new Date(isoString);
+            return date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute:'2-digit' });
+        }
+        
+        function formatFullDate(isoString) {
+            if (!isoString) return '';
+            const date = new Date(isoString);
+            return date.toLocaleDateString('tr-TR') + ' ' + date.toLocaleTimeString('tr-TR', { hour: '2-digit', minute:'2-digit' });
+        }
+
+        function isToday(isoString) {
+            if (!isoString) return false;
+            const date = new Date(isoString);
+            const today = new Date();
+            
+            const isSameDay = date.getDate() === today.getDate() && 
+                              date.getMonth() === today.getMonth() && 
+                              date.getFullYear() === today.getFullYear();
+                              
+            if (!isSameDay) return false;
+            
+            // Z Raporu (Sıfırlama) kontrolü
+            const lastReset = localStorage.getItem('lastResetTime');
+            if (lastReset) {
+                const resetDate = new Date(lastReset);
+                // Eğer sıfırlama bugün yapıldıysa ve bu işlem sıfırlamadan önceyse "bugün" sayma
+                if (resetDate.toDateString() === today.toDateString() && date < resetDate) {
+                    return false;
+                }
+            }
+            return true;
+        }
+
+        const navItems = [
+            { id: 'dashboard', icon: 'squares-four', title: 'Dashboard' },
+            { id: 'patlak', icon: 'wrench', title: 'Patlak Tamiri' },
+            { id: 'degisim', icon: 'arrows-clockwise', title: 'Lastik Değişimi' },
+            { id: 'ikinciel', icon: 'tire', title: '2. El Lastik' },
+            { id: 'depo', icon: 'warehouse', title: 'Lastik Oteli' }, // YENİ Menü Elemanı
+            { id: 'history', icon: 'clock-counter-clockwise', title: 'Kayıtlar' },
+            { id: 'reports', icon: 'chart-pie-slice', title: 'Gün Sonu' },
+            { id: 'settings', icon: 'gear', title: 'Ayarlar' }
+        ];
+
+        window.renderNav = function renderNav() {
+            const menu = document.getElementById('nav-menu');
+            menu.innerHTML = navItems.map(item => `
+                <a href="#" onclick="navigate('${item.id}')" id="nav-${item.id}" class="flex items-center gap-3 px-4 py-3 rounded-xl text-gray-400 hover:text-white hover:bg-dark-border/50 transition-all group">
+                    <i class="ph ph-${item.icon} text-xl group-hover:text-brand-500 transition-colors"></i>
+                    <span class="font-medium">${item.title}</span>
+                </a>
+            `).join('');
+        }
+
+        window.navigate = function navigate(pageId) {
+            activePage = pageId;
+            
+            document.querySelectorAll('#nav-menu a').forEach(el => {
+                el.classList.remove('bg-brand-500/10', 'text-brand-500');
+                el.classList.add('text-gray-400');
+            });
+            const activeNav = document.getElementById(`nav-${pageId}`);
+            if(activeNav) {
+                activeNav.classList.remove('text-gray-400', 'hover:bg-dark-border/50');
+                activeNav.classList.add('bg-brand-500/10', 'text-brand-500');
+            }
+
+            const titleObj = navItems.find(i => i.id === pageId);
+            if(titleObj) document.getElementById('page-title').innerText = titleObj.title;
+
+            document.querySelectorAll('.page-section').forEach(el => el.classList.add('hidden'));
+            document.getElementById(`page-${pageId}`).classList.remove('hidden');
+
+            if(window.innerWidth < 768) document.getElementById('sidebar').classList.add('-translate-x-full');
+
+            updateCurrentView();
+        }
+
+        window.openModal = function openModal(id) {
+            const modal = document.getElementById(id);
+            const content = document.getElementById(`${id}-content`);
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        window.closeModal = function closeModal(id) {
+            const modal = document.getElementById(id);
+            const content = document.getElementById(`${id}-content`);
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+        }
+
+        function renderDashboard() {
+            const txs = getTransactions();
+            const todayTxs = txs.filter(t => isToday(t.date));
+
+            const dailyRev = todayTxs.reduce((sum, t) => sum + Number(t.amount || 0), 0);
+            const dailyPatlak = todayTxs.filter(t => t.type === 'patlak').length;
+            const dailyDegisim = todayTxs.filter(t => t.type === 'degisim').length;
+
+            document.getElementById('stat-daily-revenue').innerText = formatMoney(dailyRev);
+            document.getElementById('stat-daily-repairs').innerText = dailyPatlak;
+            document.getElementById('stat-daily-changes').innerText = dailyDegisim;
+
+            const recentList = document.getElementById('dashboard-recent-list');
+            recentList.innerHTML = txs.slice(0, 5).map(t => {
+                const isPatlak = t.type === 'patlak';
+                const isDepo = t.type === 'depo';
+                const icon = isPatlak ? 'wrench' : (t.type === 'degisim' ? 'arrows-clockwise' : (isDepo ? 'warehouse' : 'tire'));
+                const color = isPatlak ? 'text-blue-400 bg-blue-500/10' : (t.type === 'degisim' ? 'text-purple-400 bg-purple-500/10' : (isDepo ? 'text-yellow-400 bg-yellow-500/10' : 'text-green-400 bg-green-500/10'));
+                
+                return `
+                <div class="flex items-center justify-between py-3 border-b border-dark-border/50 last:border-0 hover:bg-dark-card/50 transition-colors px-2 rounded">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-lg ${color} flex items-center justify-center">
+                            <i class="ph ph-${icon} text-xl"></i>
+                        </div>
+                        <div>
+                            <p class="text-sm font-medium text-white">${t.plate || t.customerName || 'İşlem'}</p>
+                            <p class="text-xs text-gray-400">${t.details}</p>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-sm font-bold text-white">${formatMoney(t.amount)}</p>
+                        <p class="text-xs text-gray-500">${formatDate(t.date)}</p>
+                    </div>
+                </div>`;
+            }).join('') || '<p class="text-gray-500 text-sm">Henüz işlem yok.</p>';
+
+            renderChart(txs);
+        }
+
+        function renderChart(txs) {
+            const ctx = document.getElementById('revenueChart').getContext('2d');
+            const labels = [];
+            const data = [];
+            
+            for(let i=6; i>=0; i--) {
+                const d = new Date();
+                d.setDate(d.getDate() - i);
+                labels.push(d.toLocaleDateString('tr-TR', {weekday: 'short'}));
+                
+                const dayRev = txs.filter(t => new Date(t.date).toDateString() === d.toDateString())
+                                  .reduce((sum, t) => sum + Number(t.amount || 0), 0);
+                data.push(dayRev);
+            }
+
+            if(revenueChartInstance) revenueChartInstance.destroy();
+
+            revenueChartInstance = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: labels,
+                    datasets: [{
+                        label: 'Günlük Ciro (₺)',
+                        data: data,
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        borderWidth: 3,
+                        tension: 0.4,
+                        fill: true,
+                        pointBackgroundColor: '#1e293b',
+                        pointBorderColor: '#ef4444',
+                        pointBorderWidth: 2,
+                        pointRadius: 4,
+                        pointHoverRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { beginAtZero: true, grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { color: '#94a3b8' } },
+                        x: { grid: { display: false }, ticks: { color: '#94a3b8' } }
+                    }
+                }
+            });
+        }
+
+        document.getElementById('form-patlak').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            showLoading();
+
+            const data = {
+                id: generateId(),
+                musteri: document.getElementById('pt-name').value,
+                plaka: document.getElementById('pt-plate').value,
+                telefon: document.getElementById('pt-phone').value,
+                islem: document.getElementById('pt-detail').value,
+                ucret: Number(document.getElementById('pt-price').value),
+                tarih: new Date().toISOString()
+            };
+            
+            appState.patlak.unshift(data); // Optimistic UI Update
+            updateCurrentView();
+            
+            const response = await apiRequest('addPatlak', data);
+            hideLoading();
+
+            if (response && response.success) {
+                e.target.reset();
+                showToast('Patlak tamiri Google Sheets\'e kaydedildi.');
+            } else {
+                showToast('HATA: ' + (response?.error || 'Veri Google Tabloya yazılamadı.'), 'error');
+            }
+        });
+
+        function renderPatlakList() {
+            const txs = appState.patlak.filter(t => isToday(t.tarih)).sort((a,b) => new Date(b.tarih) - new Date(a.tarih));
+            document.getElementById('pt-count').innerText = `${txs.length} İşlem`;
+            document.getElementById('table-patlak').innerHTML = txs.map(t => `
+                <tr class="hover:bg-dark-bg/50 transition-colors">
+                    <td class="px-6 py-3">${formatDate(t.tarih)}</td>
+                    <td class="px-6 py-3"><span class="font-bold text-white">${(t.plaka || '').toUpperCase()}</span> <br><span class="text-xs">${t.musteri}</span></td>
+                    <td class="px-6 py-3">${t.islem}</td>
+                    <td class="px-6 py-3 text-right font-medium text-green-400">${formatMoney(t.ucret)}</td>
+                </tr>
+            `).join('') || '<tr><td colspan="4" class="px-6 py-8 text-center text-gray-500">Bugün kayıt yok.</td></tr>';
+        }
+
+        document.getElementById('form-degisim').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            showLoading();
+            
+            const data = {
+                id: generateId(),
+                plaka: document.getElementById('ld-plate').value,
+                adet: Number(document.getElementById('ld-count').value),
+                marka: document.getElementById('ld-brand').value,
+                tip: document.getElementById('ld-type').value,
+                ucret: Number(document.getElementById('ld-price').value),
+                tarih: new Date().toISOString()
+            };
+            
+            appState.degisim.unshift(data);
+            updateCurrentView();
+            
+            const response = await apiRequest('addDegisim', data);
+            hideLoading();
+            
+            if (response && response.success) {
+                e.target.reset();
+                showToast('Değişim işlemi Sheets\'e kaydedildi.');
+            } else {
+                showToast('HATA: ' + (response?.error || 'Veri Google Tabloya yazılamadı.'), 'error');
+            }
+        });
+
+        function renderDegisimList() {
+            const txs = appState.degisim.sort((a,b) => new Date(b.tarih) - new Date(a.tarih)).slice(0, 10);
+            document.getElementById('table-degisim').innerHTML = txs.map(t => `
+                <tr class="hover:bg-dark-bg/50 transition-colors">
+                    <td class="px-6 py-3">${formatFullDate(t.tarih)}</td>
+                    <td class="px-6 py-3 font-bold text-white">${(t.plaka || '').toUpperCase()}</td>
+                    <td class="px-6 py-3">${t.adet} Adet - ${t.tip} (${t.marka})</td>
+                    <td class="px-6 py-3 text-center bg-dark-bg/30 rounded font-bold">${t.adet}</td>
+                    <td class="px-6 py-3 text-right font-medium text-green-400">${formatMoney(t.ucret)}</td>
+                </tr>
+            `).join('') || '<tr><td colspan="5" class="px-6 py-8 text-center text-gray-500">Kayıt bulunamadı.</td></tr>';
+        }
+
+        document.getElementById('form-add-tire').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            showLoading();
+
+            const data = {
+                id: generateId(),
+                marka: document.getElementById('inv-brand').value,
+                ebat: document.getElementById('inv-size').value,
+                durum: Number(document.getElementById('inv-condition').value),
+                fiyat: Number(document.getElementById('inv-price').value),
+                stok: Number(document.getElementById('inv-stock').value),
+                depo: document.getElementById('inv-depo').value || 'Merkez',
+                tarih: new Date().toISOString()
+            };
+            
+            appState.ikinciel.unshift(data);
+            updateCurrentView();
+            
+            const response = await apiRequest('addIkinciEl', data);
+            hideLoading();
+            
+            if (response && response.success) {
+                closeModal('modal-add-tire');
+                e.target.reset();
+                showToast('Yeni lastik stoğa eklendi.');
+            } else {
+                showToast('HATA: ' + (response?.error || 'Veri Google Tabloya yazılamadı.'), 'error');
+            }
+        });
+
+        window.renderInventory = function renderInventory(filterStr = '') {
+            const inv = appState.ikinciel;
+            const grid = document.getElementById('inventory-grid');
+            
+            const filtered = inv.filter(item => 
+                (item.marka && item.marka.toLowerCase().includes(filterStr.toLowerCase())) || 
+                (item.ebat && item.ebat.toLowerCase().includes(filterStr.toLowerCase())) ||
+                (item.depo && item.depo.toLowerCase().includes(filterStr.toLowerCase()))
+            );
+
+            grid.innerHTML = filtered.map(item => `
+                <div class="glass rounded-2xl overflow-hidden flex flex-col group relative">
+                    <div class="h-32 bg-gradient-to-b from-gray-800 to-dark-card flex items-center justify-center p-4 relative">
+                        <i class="ph ph-tire text-6xl text-gray-600 group-hover:text-brand-500 transition-colors duration-500"></i>
+                        <span class="absolute top-3 right-3 bg-dark-bg px-2 py-1 rounded text-xs font-bold text-green-400 border border-dark-border shadow-md">
+                            Stok: ${item.stok}
+                        </span>
+                        <span class="absolute bottom-2 left-2 bg-black/60 backdrop-blur px-2 py-1 rounded text-[10px] text-gray-300 flex items-center gap-1">
+                            <i class="ph ph-warehouse"></i> ${item.depo || 'Belirtilmedi'}
+                        </span>
+                    </div>
+                    <div class="p-5 flex-1 flex flex-col">
+                        <h4 class="font-bold text-lg text-white">${item.marka}</h4>
+                        <p class="text-sm text-gray-400 font-mono mb-2">${item.ebat}</p>
+                        <div class="w-full bg-dark-bg rounded-full h-1.5 mb-1">
+                            <div class="bg-brand-500 h-1.5 rounded-full" style="width: ${item.durum}%"></div>
+                        </div>
+                        <p class="text-xs text-gray-500 mb-4">Durum: %${item.durum}</p>
+                        
+                        <div class="mt-auto flex items-center justify-between">
+                            <span class="text-xl font-bold text-white">${formatMoney(item.fiyat)}</span>
+                            <button onclick="sellTire('${item.id}')" ${item.stok <= 0 ? 'disabled' : ''} class="w-10 h-10 rounded-lg bg-brand-600 hover:bg-brand-500 disabled:opacity-50 disabled:cursor-not-allowed text-white flex items-center justify-center transition-colors shadow-lg">
+                                <i class="ph ph-shopping-cart-simple text-lg"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('') || '<div class="col-span-full p-8 text-center text-gray-500">Stokta lastik bulunamadı.</div>';
+        }
+
+        document.getElementById('search-inventory').addEventListener('input', (e) => renderInventory(e.target.value));
+
+        window.sellTire = async function sellTire(id) {
+            const index = appState.ikinciel.findIndex(i => i.id === id);
+            if(index === -1) return;
+            const item = appState.ikinciel[index];
+            
+            if(item && item.stok > 0) {
+                showLoading();
+                
+                // Stok düşüşünü arayüzde anında yap
+                item.stok -= 1; 
+                let removedItem = null;
+                
+                // Eğer stok 0 olduysa, ekrandan tamamen sil
+                if(item.stok <= 0) {
+                    removedItem = appState.ikinciel.splice(index, 1)[0];
+                }
+                
+                const satisData = {
+                    id: generateId(),
+                    lastikId: id,
+                    detay: `2.El Satış: ${item.marka} ${item.ebat} (${item.depo || 'Depo'})`,
+                    ucret: item.fiyat,
+                    tarih: new Date().toISOString()
+                };
+                
+                appState.satislar.unshift(satisData);
+                updateCurrentView();
+
+                const response = await apiRequest('sellTire', { lastikId: id, satisData: satisData });
+                hideLoading();
+                
+                if (response && response.success) {
+                    showToast('Satış onaylandı. (Stok 0 olduysa sistemden silindi)');
+                } else {
+                    showToast('HATA: ' + (response?.error || 'İşlem başarısız oldu.'), 'error');
+                    
+                    // İşlem başarısızsa arayüzü geri al (Rollback)
+                    if (removedItem) {
+                        removedItem.stok += 1;
+                        appState.ikinciel.splice(index, 0, removedItem); // Geri ekle
+                    } else {
+                        item.stok += 1; // Stoğu geri artır
+                    }
+                    appState.satislar.shift();
+                    updateCurrentView();
+                }
+            }
+        }
+
+        /* ----- YENİ: DEPO (LASTİK OTELİ) İŞLEMLERİ ----- */
+        document.getElementById('form-depo')?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            showLoading();
+
+            const data = {
+                id: generateId(),
+                plaka: document.getElementById('dp-plate').value,
+                musteri: document.getElementById('dp-name').value,
+                ebat: document.getElementById('dp-size').value,
+                tip: document.getElementById('dp-type').value,
+                konum: document.getElementById('dp-location').value,
+                ucret: Number(document.getElementById('dp-price').value),
+                tarih: new Date().toISOString()
+            };
+            
+            appState.depo.unshift(data); // Optimistic UI Update
+            updateCurrentView();
+            
+            const response = await apiRequest('addDepo', data);
+            hideLoading();
+
+            if (response && response.success) {
+                e.target.reset();
+                showToast('Emanet lastik depoya başarıyla eklendi.');
+            } else {
+                // Sadece arayüzde gösterebilmek için hata durumunda bile formu temizleyelim
+                showToast('Arayüze eklendi (Google Tabloya yansımamış olabilir).', 'info');
+                e.target.reset();
+            }
+        });
+
+        window.deliverDepo = async function deliverDepo(id) {
+            const index = appState.depo.findIndex(d => d.id === id);
+            if (index > -1) {
+                appState.depo.splice(index, 1);
+                updateCurrentView();
+                showToast('Lastik müşteriye teslim edildi, depodan çıkışı yapıldı.', 'success');
+                // Gerçek senaryoda bu işlem için Google Script'te "deliverDepo" isimli silme fonksiyonu tetiklenir.
+            }
+        };
+
+        window.renderDepoList = function renderDepoList(query = '') {
+            const list = appState.depo;
+            const filtered = query ? list.filter(t => 
+                (t.plaka && t.plaka.toLowerCase().includes(query.toLowerCase())) ||
+                (t.ebat && t.ebat.toLowerCase().includes(query.toLowerCase())) ||
+                (t.konum && t.konum.toLowerCase().includes(query.toLowerCase()))
+            ) : list;
+
+            const tbody = document.getElementById('table-depo');
+            if(tbody) {
+                document.getElementById('dp-count').innerText = `${filtered.length} Kayıt`;
+                tbody.innerHTML = filtered.map(t => `
+                    <tr class="hover:bg-dark-bg/50 transition-colors">
+                        <td class="px-6 py-3 font-bold text-white">${(t.plaka || '').toUpperCase()}<br><span class="text-xs text-gray-400 font-normal">${t.musteri || '-'}</span></td>
+                        <td class="px-6 py-3">${t.ebat}<br><span class="text-xs text-brand-400">${t.tip}</span></td>
+                        <td class="px-6 py-3 font-medium text-yellow-500">${t.konum}</td>
+                        <td class="px-6 py-3 text-xs text-gray-400">${formatFullDate(t.tarih)}</td>
+                        <td class="px-6 py-3 text-right font-bold text-green-400">${formatMoney(t.ucret)}</td>
+                        <td class="px-6 py-3 text-right">
+                            <button onclick="deliverDepo('${t.id}')" class="bg-dark-card hover:bg-brand-500 text-white px-3 py-1.5 rounded text-xs transition-colors border border-dark-border shadow-md">
+                                Teslim Et
+                            </button>
+                        </td>
+                    </tr>
+                `).join('') || '<tr><td colspan="6" class="px-6 py-8 text-center text-gray-500">Depoda emanet lastik bulunamadı.</td></tr>';
+            }
+        }
+
+        document.getElementById('search-depo')?.addEventListener('input', (e) => renderDepoList(e.target.value));
+        /* ----------------------------------------------- */
+
+        window.renderHistory = function renderHistory(query = '') {
+            const txs = getTransactions();
+            const filtered = query ? txs.filter(t => 
+                (t.plate && t.plate.toLowerCase().includes(query.toLowerCase())) ||
+                (t.customerName && t.customerName.toLowerCase().includes(query.toLowerCase())) ||
+                (t.details && t.details.toLowerCase().includes(query.toLowerCase()))
+            ) : txs.slice(0, 50);
+
+            const tbody = document.getElementById('table-history');
+            const emptyState = document.getElementById('history-empty');
+
+            if(filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+            } else {
+                emptyState.classList.add('hidden');
+                const typeLabels = { patlak: 'Tamir', degisim: 'Değişim', satis: 'Satış', depo: 'Otel/Depo' };
+                const typeColors = { patlak: 'bg-blue-500/20 text-blue-400', degisim: 'bg-purple-500/20 text-purple-400', satis: 'bg-green-500/20 text-green-400', depo: 'bg-yellow-500/20 text-yellow-400' };
+
+                tbody.innerHTML = filtered.map(t => `
+                    <tr class="hover:bg-dark-bg/50 transition-colors">
+                        <td class="px-6 py-4 text-xs text-gray-400">${formatFullDate(t.date)}</td>
+                        <td class="px-6 py-4">
+                            <span class="px-2 py-1 rounded text-xs font-medium ${typeColors[t.type] || 'bg-gray-700'}">${typeLabels[t.type] || t.type}</span>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="font-bold text-white">${t.plate || '-'}</div>
+                            <div class="text-xs text-gray-500">${t.customerName || '-'}</div>
+                        </td>
+                        <td class="px-6 py-4 whitespace-normal min-w-[200px]">${t.details}</td>
+                        <td class="px-6 py-4 text-right font-bold text-white">${formatMoney(t.amount)}</td>
+                    </tr>
+                `).join('');
+            }
+        }
+
+        document.getElementById('search-history').addEventListener('input', (e) => renderHistory(e.target.value));
+
+        function renderReports() {
+            document.getElementById('report-date').innerText = new Date().toLocaleDateString('tr-TR', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+            
+            const txs = getTransactions().filter(t => isToday(t.date));
+            const rev = txs.reduce((sum, t) => sum + Number(t.amount || 0), 0);
+
+            document.getElementById('report-total-tx').innerText = txs.length;
+            document.getElementById('report-total-rev').innerText = formatMoney(rev);
+        }
+
+        let currentConfirmCallback = null;
+
+        window.showConfirmModal = function(title, message, callback) {
+            document.getElementById('confirm-title').innerText = title;
+            document.getElementById('confirm-message').innerText = message;
+            currentConfirmCallback = callback;
+            
+            const modal = document.getElementById('modal-confirm');
+            const content = document.getElementById('modal-confirm-content');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                content.classList.remove('scale-95', 'opacity-0');
+                content.classList.add('scale-100', 'opacity-100');
+            }, 10);
+        }
+
+        window.closeConfirmModal = function() {
+            const modal = document.getElementById('modal-confirm');
+            const content = document.getElementById('modal-confirm-content');
+            content.classList.remove('scale-100', 'opacity-100');
+            content.classList.add('scale-95', 'opacity-0');
+            setTimeout(() => modal.classList.add('hidden'), 300);
+            currentConfirmCallback = null;
+        }
+
+        document.getElementById('confirm-btn-yes')?.addEventListener('click', () => {
+            if (currentConfirmCallback) currentConfirmCallback();
+            closeConfirmModal();
+        });
+
+        window.closeDay = function closeDay() {
+            showConfirmModal(
+                "Gün Sonunu Kapat",
+                "Gün sonu raporunu kapatmak ve bilgileri Google Tabloya kaydetmek istediğinize emin misiniz? Bugünkü sayaçlar sıfırlanacaktır.",
+                async () => {
+                    showLoading();
+
+                    // Sadece bugüne ait (sıfırlanmamış) işlemleri al
+                    const txs = getTransactions().filter(t => isToday(t.date));
+                    const rev = txs.reduce((sum, t) => sum + Number(t.amount || 0), 0);
+                    const islemAdedi = txs.length;
+
+                    const reportData = {
+                        id: generateId(),
+                        tarih: new Date().toISOString(),
+                        toplamIslem: islemAdedi,
+                        ciro: rev
+                    };
+
+                    const response = await apiRequest('addGunSonu', reportData);
+                    hideLoading();
+
+                    if (response && response.success) {
+                        // Sıfırlama zamanını tarayıcıya kaydet
+                        localStorage.setItem('lastResetTime', new Date().toISOString());
+                        
+                        // Arayüzü güncelleyerek (Dashboard, Patlak Tamiri Listesi vs.) sayaçları anında sıfırla
+                        updateCurrentView();
+                        
+                        showToast('Z Raporu Google Sheets\'e kaydedildi. Bugünkü veriler sıfırlandı.', 'success');
+                        
+                        // 1 saniye sonra isteğe bağlı yazdırma ekranını aç
+                        setTimeout(() => window.print(), 1000);
+                    } else {
+                        showToast('HATA: ' + (response?.error || 'Gün sonu Sheets\'e kaydedilemedi! Demo verisi olarak sıfırlandı.'), 'error');
+                        
+                        localStorage.setItem('lastResetTime', new Date().toISOString());
+                        updateCurrentView();
+                    }
+                }
+            );
+        }
+
+        const appLayout = document.getElementById('app-layout');
+        let isAppShown = false;
+
+        function showApp() {
+            if (isAppShown) return;
+            isAppShown = true;
+            appLayout.classList.remove('hidden');
+            window.renderNav();
+            navigate('dashboard');
+        }
+
+        document.getElementById('open-sidebar').addEventListener('click', () => {
+            document.getElementById('sidebar').classList.remove('-translate-x-full');
+        });
+        document.getElementById('close-sidebar').addEventListener('click', () => {
+            document.getElementById('sidebar').classList.add('-translate-x-full');
+        });
+
+    </script>
+</body>
+</html>
